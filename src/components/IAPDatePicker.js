@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { DesktopDatePicker } from '@mui/x-date-pickers/DesktopDatePicker';
 import { Box, FormLabel } from '@mui/material';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
@@ -5,6 +6,7 @@ import { AdapterMoment } from '@mui/x-date-pickers/AdapterMoment';
 
 import IAPCalendarIcon from './IAPCalendarIcon';
 import styled from '@emotion/styled';
+import moment from 'moment';
 
 
 
@@ -16,7 +18,7 @@ import styled from '@emotion/styled';
    const StyledDesktopDatePicker = styled(DesktopDatePicker)(({theme}) => ({
     width: 218,
     marginTop: "10px",
-    "& .MuiInputBase-root": {
+    "& .MuiPickersInputBase-root": {
       backgroundColor: "white",
     },
     "& .MuiInputLabel-root": {
@@ -32,7 +34,34 @@ import styled from '@emotion/styled';
 
 
 
-function IAPDatePicker({ inputLabel, value, onChange, minDate, maxDate }) {
+function 
+IAPDatePicker({ inputLabel, value, onChange, minDate, maxDate, name = "" }) {
+
+  const pickerValue = useMemo(() => {
+    if (!value) return null;
+
+    if (moment.isMoment(value)) {
+      return value.isValid() ? value : null;
+    }
+
+    if (value instanceof Date) {
+      const m = moment(value);
+      return m.isValid() ? m : null;
+    }
+
+    const m = moment(value, "DD/MM/YYYY", true);
+    return m.isValid() ? m : null;
+  }, [value]);
+
+  const handleChange = (newValue) => {
+    if (typeof onChange !== "function") return;
+
+    const formatted = newValue && moment.isMoment(newValue) && newValue.isValid()
+      ? newValue.format("DD/MM/YYYY")
+      : null;
+
+    onChange(formatted);
+  };
 
   return (
     <>
@@ -40,8 +69,8 @@ function IAPDatePicker({ inputLabel, value, onChange, minDate, maxDate }) {
       {inputLabel && <StyledFormLabel > {inputLabel}  </StyledFormLabel>}
       <LocalizationProvider dateAdapter={AdapterMoment} adapterLocale='en-gb'>
           <StyledDesktopDatePicker
-            value={value}
-            onChange={onChange}
+            value={pickerValue}
+            onChange={handleChange}
             minDate={minDate}
             maxDate={maxDate}
             disableFuture
